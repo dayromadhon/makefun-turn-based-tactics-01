@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TIDEBANNER — Tactics of the Drowned Coast</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;background:#0b1620;color:#e8eef2;font-family:Georgia,'Times New Roman',serif}
+body{background:radial-gradient(1100px 600px at 50% -10%,#1d3a4a,#0b1620 65%)}
+#wrap{max-width:1280px;margin:0 auto;padding:10px 14px 16px}
+header{display:flex;align-items:baseline;gap:16px;border-bottom:2px solid #c9a45c;padding-bottom:6px}
+h1{margin:0;font-size:30px;letter-spacing:4px;color:#f2d492;text-shadow:0 2px 0 #000}
+.sub{color:#9fc3d4;font-style:italic;font-size:14px}
+#missionName{margin-left:auto;color:#f2d492;font-size:16px;text-align:right}
+#layout{display:grid;grid-template-columns:218px 768px 252px;gap:12px;margin-top:10px;justify-content:center}
+.panel{background:linear-gradient(180deg,#16283a,#101e2e);border:1px solid #35526b;border-radius:10px;padding:10px;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.panel h2{margin:2px 0 8px;font-size:13px;letter-spacing:2px;color:#c9a45c;text-transform:uppercase}
+#board{border:2px solid #c9a45c;border-radius:8px;box-shadow:0 10px 30px rgba(0,0,0,.6);cursor:pointer;background:#20343a}
+button{background:linear-gradient(180deg,#8a6a2f,#6d521f);color:#fff8e6;border:1px solid #d9b96a;border-radius:7px;padding:8px 10px;font-family:inherit;font-size:14px;cursor:pointer;width:100%;margin:4px 0}
+button:hover{filter:brightness(1.18)}button:disabled{opacity:.42;cursor:default}
+button.ghost{background:#1b3049;border-color:#46657f}
+.rosterRow{display:flex;gap:7px;align-items:center;padding:4px 5px;border-radius:6px;font-size:13px}
+.rosterRow.sel{background:#27455f;outline:1px solid #c9a45c}.rosterRow.done{opacity:.45}
+.dot{width:16px;height:16px;border-radius:50%;border:2px solid #e8eef2;flex:none;text-align:center;font-size:10px;line-height:13px;font-weight:bold;color:#fff}
+.hpbar{height:5px;background:#3a1414;border-radius:3px;overflow:hidden;margin-top:2px}.hpbar i{display:block;height:100%;background:linear-gradient(90deg,#57c96b,#a6e38a)}
+#log{height:178px;overflow:hidden;font-size:12.5px;line-height:1.45;color:#cfe0ea}
+#log div{border-bottom:1px dotted #2c455c;padding:2px 0}
+#forecast{font-size:13.5px;line-height:1.5;min-height:118px}
+.big{font-size:19px;color:#f2d492}.red{color:#ff9a8a}.blue{color:#9fd0ff}.gold{color:#f2d492}.dim{color:#93a9b8}
+#overlay{position:fixed;inset:0;background:rgba(4,10,16,.72);display:none;align-items:center;justify-content:center;z-index:9}
+#card{width:720px;max-width:94vw;background:linear-gradient(180deg,#1a3049,#0f1f31);border:2px solid #c9a45c;border-radius:14px;padding:26px 34px;text-align:center;box-shadow:0 20px 60px #000}
+#card h2{font-size:40px;letter-spacing:5px;margin:4px 0;color:#f2d492}
+#card p{line-height:1.55;color:#d7e6ef}
+.cards{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:14px}
+.perk{background:#14273c;border:1px solid #46657f;border-radius:10px;padding:14px;cursor:pointer}.perk:hover{border-color:#f2d492;background:#1b3550}
+.perk b{color:#f2d492;display:block;margin-bottom:6px}
+.missionBtn{text-align:left}.kbd{background:#0b1620;border:1px solid #46657f;border-radius:4px;padding:0 5px;font-size:12px}
+footer{text-align:center;color:#7d97a8;font-size:12.5px;margin-top:8px}
+@media(max-width:1280px){#layout{grid-template-columns:200px 768px 230px}}
+</style></head><body><div id="wrap">
+<header><h1>TIDEBANNER</h1><div class="sub">Tactics of the Drowned Coast — five banners, one rising sea</div><div id="missionName"></div></header>
+<div id="layout">
+ <div class="panel"><h2>Turn Order</h2><div id="phase" class="big"></div><div id="objective" style="font-size:13px;line-height:1.45;margin:6px 0"></div>
+ <h2 style="margin-top:12px">Your Banner</h2><div id="roster"></div>
+ <h2 style="margin-top:12px">Terrain</h2><div style="font-size:12.5px;line-height:1.6" class="dim">
+ 🌲 Forest — cost 2, +2 DEF<br>⛰ Hill — cost 2, +1 RNG, +1 ATK<br>🏰 Fort — heal 4/turn, +2 DEF<br>🌊 Deep water — impassable<br>🛡 Flank a foe: +2 damage<br>🤝 Ally beside you: +1 DEF</div></div>
+ <canvas id="board" width="768" height="576"></canvas>
+ <div class="panel"><h2>Forecast</h2><div id="forecast"></div>
+ <button id="endTurn">⚑ End Turn</button><button id="waitBtn" class="ghost">Wait (selected unit)</button>
+ <button id="undoBtn" class="ghost">Undo Move</button><button id="helpBtn" class="ghost">How to Play</button>
+ <h2 style="margin-top:12px">Battle Log</h2><div id="log"></div></div>
+</div>
+<footer>Mouse: click unit → blue tiles move → red foe attacks · Keys: <span class="kbd">←↑↓→</span> cursor <span class="kbd">Enter</span> select <span class="kbd">E</span> end turn <span class="kbd">Esc</span> cancel · Sound on first click</footer>
+</div>
+<div id="overlay"><div id="card"></div></div>
+<script>
+'use strict';
+/* TIDEBANNER — an original turn-based tactics campaign.
+   Grid tactics: 6 hero classes, terrain, flanking, counterattacks,
+   combat forecasts, enemy AI, 5 missions, XP, levels and perk drafts. */
+const W=12,H=9,T=64,canvas=document.getElementById('board'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+let seed=182182; const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff};
+const ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
+const key=(x,y)=>x+','+y, dist=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y);
+const CLASSES={
+ knight:{name:'Knight',glyph:'♞',hp:34,atk:10,def:7,move:4,rmin:1,rmax:1,color:'#3f7fbf',desc:'Armoured anchor. Holds any tile.'},
+ rider:{name:'Rider',glyph:'♜',hp:28,atk:9,def:4,move:7,rmin:1,rmax:1,color:'#2ea3a0',desc:'Charge: +3 damage after moving 4+.'},
+ archer:{name:'Archer',glyph:'➶',hp:24,atk:9,def:3,move:5,rmin:2,rmax:3,color:'#57a85a',desc:'Longbow. Cannot shoot adjacent.'},
+ mage:{name:'Tide Mage',glyph:'✦',hp:22,atk:11,def:2,move:5,rmin:1,rmax:2,color:'#8a5fc0',desc:'Splash: foes beside target take 3.'},
+ cleric:{name:'Cleric',glyph:'✚',hp:25,atk:6,def:3,move:5,rmin:1,rmax:2,color:'#d9b96a',desc:'Click a wounded ally to heal 10.'},
+ rogue:{name:'Rogue',glyph:'♟',hp:26,atk:9,def:3,move:6,rmin:1,rmax:1,color:'#c05a7a',desc:'Flanking crits: 35% for double.'},
+ brute:{name:'Brute',glyph:'♞',hp:32,atk:10,def:5,move:4,rmin:1,rmax:1,color:'#b0483e',desc:'A wall that hits back.'},
+ slinger:{name:'Slinger',glyph:'➶',hp:20,atk:7,def:2,move:5,rmin:2,rmax:3,color:'#c07a3e',desc:'Stones from the treeline.'},
+ hexer:{name:'Hexer',glyph:'✦',hp:20,atk:10,def:2,move:5,rmin:1,rmax:2,color:'#7a3e8a',desc:'Sea-hexes ignore half your DEF.'},
+ wolf:{name:'Fen Wolf',glyph:'♟',hp:20,atk:8,def:2,move:7,rmin:1,rmax:1,color:'#6b7a86',desc:'Fast. Hunts your wounded.'},
+ acolyte:{name:'Acolyte',glyph:'✚',hp:21,atk:6,def:3,move:5,rmin:1,rmax:2,color:'#a03e5a',desc:'Mends the drowned host.'},
+ warden:{name:'The Warden',glyph:'♜',hp:46,atk:13,def:6,move:4,rmin:1,rmax:2,color:'#8a1f2d',desc:'Boss. Splashes like a mage, hits like a siege engine.'}};
+const TERRAIN={'.':{name:'Plain',cost:1,def:0},'F':{name:'Forest',cost:2,def:2},'^':{name:'Hill',cost:2,def:1,rng:1,atk:1},
+ '~':{name:'Deep Water',cost:99,def:0},'=':{name:'Shallows',cost:2,def:-1},'C':{name:'Fort',cost:1,def:2,heal:4},'R':{name:'Road',cost:1,def:0}};
+const MISSIONS=[
+ {name:'I · Ember Ford',obj:'Rout the raiders at the ford.',type:'rout',intro:'Raiders hold the only dry crossing. Drive them into the tide.',
+  map:['............','..FF....^^..','.F....RR....','....==RR..F.','..F.==RR....','....==RR.F..','.^^...RR....','....FF...~~.','............'],
+  heroes:[[1,7],[2,8],[0,6],[3,8],[1,5],[4,7]],foes:[['brute',9,2],['slinger',10,4],['wolf',8,5],['brute',10,7],['slinger',7,1],['wolf',9,6]]},
+ {name:'II · The Beacon',obj:'Seize the beacon fort (top right) with any hero.',type:'seize',seize:[10,1],intro:'Light the beacon before the fleet sails blind. Reach the fort — you need not kill everyone.',
+  map:['....FF...^C.','..F.....F...','.^^..~~.....','.....~~..FF.','..F..~~.....','.....~~..^.F','.FF.......F.','....^^......','............'],
+  heroes:[[1,8],[2,8],[0,7],[3,8],[1,6],[4,8]],foes:[['brute',8,3],['hexer',9,5],['wolf',6,6],['slinger',10,4],['brute',9,1],['wolf',5,3],['acolyte',10,6]]},
+ {name:'III · Hold the Bridge',obj:'Survive 6 turns — or rout them sooner.',type:'survive',turns:6,intro:'The evacuation carts need six turns to cross. Nothing gets past your banner.',
+  map:['....~~......','..F.~~..^^..','....~~......','RRRR==RRRRRR','....~~...F..','.^^.~~......','....~~..FF..','..F.~~......','....~~......'],
+  heroes:[[2,3],[3,4],[2,5],[1,3],[3,2],[4,4]],foes:[['brute',10,3],['wolf',11,4],['slinger',10,1],['hexer',11,6],['brute',9,5],['wolf',10,7],['acolyte',11,3]]},
+ {name:'IV · Drowned Chapel',obj:'Defeat the Warden in the flooded chapel.',type:'boss',intro:'Bells ring under the water. The Warden answers them.',
+  map:['..FF....FF..','.F..C..C..F.','....====....','.^..====..^.','....====....','..F.====.F..','....====....','.^^......^^.','............'],
+  heroes:[[5,8],[6,8],[4,8],[7,8],[5,7],[6,7]],foes:[['warden',5,1],['hexer',3,2],['hexer',8,2],['brute',5,3],['brute',6,3],['acolyte',6,1],['wolf',2,5],['wolf',9,5]]},
+ {name:'V · The Last Banner',obj:'Defeat the Warden. Reinforcements will come.',type:'boss',waves:true,intro:'The sea itself takes the field. Plant the banner and end it.',
+  map:['^...FF....^.','..F......F..','...~~..~~...','.C.~~..~~.C.','...~~..~~...','..F......F..','....^^^^....','..FF....FF..','............'],
+  heroes:[[5,8],[6,8],[4,7],[7,7],[5,6],[6,6]],foes:[['warden',5,0],['brute',4,2],['brute',7,2],['hexer',2,1],['hexer',9,1],['slinger',1,4],['slinger',10,4],['acolyte',6,0]]}];
+const HERO_DEFS=[['knight','Bram'],['rider','Sella'],['archer','Wren'],['mage','Miro'],['cleric','Ana'],['rogue','Pip']];
+const PERKS=[
+ {name:'Tideforged',desc:'+4 max HP and heal 4, whole banner.',apply:()=>heroes.forEach(u=>{u.maxhp+=4;u.hp+=4})},
+ {name:'Sharpened',desc:'+1 ATK, whole banner.',apply:()=>heroes.forEach(u=>u.atk++)},
+ {name:'Sea-Plate',desc:'+1 DEF, whole banner.',apply:()=>heroes.forEach(u=>u.def++)},
+ {name:'Swift Boots',desc:'+1 MOV for Rider, Rogue and Archer.',apply:()=>heroes.forEach(u=>{if(['rider','rogue','archer'].includes(u.cls))u.move++})},
+ {name:'Long Sight',desc:'+1 max range for Archer and Mage.',apply:()=>heroes.forEach(u=>{if(['archer','mage'].includes(u.cls))u.rmax++})},
+ {name:'Field Dressing',desc:'Cleric heals +6 more; everyone heals 6 now.',apply:()=>{state.healBonus+=6;heroes.forEach(u=>u.hp=Math.min(u.maxhp,u.hp+6))}}];
+let heroes=[],state=null,sel=null,reach=new Map(),hover=null,cursor={x:1,y:7},anim=null,floaters=[],undoSnap=null,busy=false;
+function mkUnit(cls,name,side,x,y,lv){const c=CLASSES[cls];return{cls,name,side,x,y,lv:lv||1,hp:c.hp,maxhp:c.hp,atk:c.atk,def:c.def,move:c.move,rmin:c.rmin,rmax:c.rmax,xp:0,done:false,moved:0,alive:true}}
+function freshHeroes(){heroes=HERO_DEFS.map((d,i)=>mkUnit(d[0],d[1],'player',0,0,1));}
+function terrainAt(x,y){return TERRAIN[state.map[y][x]]||TERRAIN['.']}
+function unitAt(x,y){return state.units.find(u=>u.alive&&u.x===x&&u.y===y)}
+function log(msg){const el=$('log');const d=document.createElement('div');d.innerHTML=msg;el.prepend(d);while(el.children.length>14)el.lastChild.remove()}
+let AC=null;function beep(f,d,type){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(.12,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.15));o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.15))}catch(e){}}
+/* ---------- movement, ranges, combat maths ---------- */
+function reachable(u){ // Dijkstra over terrain costs; foes block, allies pass through
+ const best=new Map([[key(u.x,u.y),{cost:0,px:u.x,py:u.y}]]),q=[{x:u.x,y:u.y,cost:0}];
+ while(q.length){q.sort((a,b)=>a.cost-b.cost);const cur=q.shift();
+  for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=cur.x+dx,y=cur.y+dy;
+   if(x<0||y<0||x>=W||y>=H)continue;const t=terrainAt(x,y);if(t.cost>=99)continue;
+   const occ=unitAt(x,y);if(occ&&occ.side!==u.side)continue;
+   const nc=cur.cost+t.cost;if(nc>u.move)continue;
+   const k=key(x,y);if(!best.has(k)||nc<best.get(k).cost){best.set(k,{cost:nc,px:cur.x,py:cur.y});q.push({x,y,cost:nc})}}}
+ for(const[k]of[...best]){const[x,y]=k.split(',').map(Number);const occ=unitAt(x,y);
+  if(occ&&occ!==u)best.delete(k)}
+ return best}
+function pathTo(u,x,y){const r=reach;if(!r.has(key(x,y)))return null;const path=[];let cx=x,cy=y;
+ while(!(cx===u.x&&cy===u.y)){path.unshift({x:cx,y:cy});const n=r.get(key(cx,cy));cx=n.px;cy=n.py}return path}
+function rangeOf(u){const t=terrainAt(u.x,u.y);return[u.rmin,u.rmax+(t.rng||0)]}
+function canHit(u,v){const[a,b]=rangeOf(u),d=dist(u,v);return d>=a&&d<=b}
+function flanked(att,def){ // an ally of att on the far side of def, or beside def
+ return state.units.some(o=>o.alive&&o!==att&&o.side===att.side&&dist(o,def)===1)}
+function supportDef(u){return state.units.some(o=>o.alive&&o!==u&&o.side===u.side&&dist(o,u)===1)?1:0}
+function damage(att,def){const t=terrainAt(def.x,def.y),ta=terrainAt(att.x,att.y);
+ let d=att.atk+(ta.atk||0);
+ if(att.cls==='rider'&&att.moved>=4)d+=3;
+ if(flanked(att,def))d+=2;
+ let guard=def.def+(t.def||0)+supportDef(def);
+ if(att.cls==='hexer')guard=Math.ceil(guard/2);
+ return Math.max(1,d-guard)}
+function forecast(att,def){const d=damage(att,def);let counter=0;
+ if(def.alive&&canHit(def,att)&&def.hp>d)counter=damage(def,att);
+ return{dmg:d,kill:d>=def.hp,counter,crit:att.cls==='rogue'&&flanked(att,def)?35:5}}
+function gainXp(u,n){if(u.side!=='player')return;u.xp+=n;
+ while(u.xp>=30){u.xp-=30;u.lv++;u.maxhp+=3;u.hp+=3;u.atk+=1;if(u.lv%2===0)u.def+=1;
+  log(`⭐ <b>${u.name}</b> reaches level ${u.lv}!`);floaters.push({x:u.x,y:u.y,text:'LEVEL UP',color:'#f2d492',t:0});beep(880,.25,'triangle')}}
+function hurt(u,n,src){u.hp-=n;floaters.push({x:u.x,y:u.y,text:'-'+n,color:u.side==='player'?'#ff9a8a':'#ffe28a',t:0});
+ if(u.hp<=0&&u.alive){u.alive=false;u.hp=0;log(`💀 <b>${u.name}</b> falls${src?' to '+src.name:''}.`);beep(140,.35,'sawtooth');
+  if(src)gainXp(src,u.cls==='warden'?45:16)}}
+function strike(att,def,allowCounter){const f=forecast(att,def);let d=f.dmg;
+ const crit=rnd()*100<f.crit;if(crit){d*=2;log(`💥 <b>${att.name}</b> crits <b>${def.name}</b> for ${d}!`)}
+ else log(`⚔ <b>${att.name}</b> hits <b>${def.name}</b> for ${d}.`);
+ beep(crit?220:330,.12,'square');hurt(def,d,att);gainXp(att,5);
+ if((att.cls==='mage'||att.cls==='warden')&&def.alive!==undefined){
+  for(const o of state.units)if(o.alive&&o.side!==att.side&&o!==def&&dist(o,def)===1){log(`🌊 Splash catches <b>${o.name}</b> for 3.`);hurt(o,3,att)}}
+ if(allowCounter&&def.alive&&canHit(def,att)){const cd=damage(def,att);
+  log(`↩ <b>${def.name}</b> counters <b>${att.name}</b> for ${cd}.`);hurt(att,cd,def);gainXp(def,6)}}
+function healUnit(cleric,target){const n=10+(state.healBonus||0),real=Math.min(n,target.maxhp-target.hp);
+ target.hp+=real;floaters.push({x:target.x,y:target.y,text:'+'+real,color:'#8ae38a',t:0});
+ log(`✚ <b>${cleric.name}</b> heals <b>${target.name}</b> for ${real}.`);beep(660,.2,'sine');gainXp(cleric,10)}
+/* ---------- mission flow ---------- */
+function startMission(i){const m=MISSIONS[i];
+ heroes.forEach((u,j)=>{u.x=m.heroes[j][0];u.y=m.heroes[j][1];u.alive=true;u.done=false;u.moved=0;u.hp=Math.max(u.hp,Math.ceil(u.maxhp*.6))});
+ const foes=m.foes.map(f=>mkUnit(f[0],CLASSES[f[0]].name,f[0]==='warden'?'enemy':'enemy',f[1],f[2],1+Math.floor(i/2)));
+ foes.forEach((f,j)=>{if(f.cls!=='warden'){f.hp+=i*2;f.maxhp+=i*2;f.atk+=Math.floor(i/2)}f.name=CLASSES[f.cls].name+(foes.filter(o=>o.cls===f.cls).length>1?' '+foes.slice(0,j+1).filter(o=>o.cls===f.cls).length:'')});
+ state={mi:i,map:m.map,units:[...heroes,...foes],turn:1,phase:'player',over:false,healBonus:state?state.healBonus||0:0,waved:false};
+ sel=null;reach=new Map();undoSnap=null;busy=false;
+ $('missionName').textContent=m.name;$('log').innerHTML='';
+ log(`⚑ <b>${m.name}</b> — ${m.obj}`);updatePanels();draw()}
+function checkEnd(){if(!state||state.over)return true;const m=MISSIONS[state.mi];
+ const foes=state.units.filter(u=>u.alive&&u.side==='enemy'),mine=heroes.filter(u=>u.alive);
+ let win=false,lose=false;
+ if(m.type==='rout'&&!foes.length)win=true;
+ if(m.type==='seize'&&mine.some(u=>u.x===m.seize[0]&&u.y===m.seize[1]))win=true;
+ if(m.type==='boss'&&!state.units.some(u=>u.alive&&u.cls==='warden'))win=true;
+ if(m.type==='survive'&&(state.turn>m.turns||!foes.length))win=true;
+ if(!mine.length)lose=true;
+ if(win){state.over=true;beep(784,.4,'triangle');setTimeout(()=>missionWon(),650);return true}
+ if(lose){state.over=true;showCard(`<h2>THE BANNER FALLS</h2><p>The tide takes the field on turn ${state.turn}. Your heroes wash ashore, battered but breathing.</p><button onclick="retryMission()">↻ Retry ${m.name}</button>`);return true}
+ return false}
+function retryMission(){hideCard();heroes.forEach(u=>u.hp=u.maxhp);startMission(state.mi)}
+function missionWon(){const i=state.mi;
+ if(i>=MISSIONS.length-1){showCard(`<h2>🏆 THE COAST IS YOURS</h2><p>Five missions, ${state.turn} turns on the last field. The beacon burns, the fleet comes home, and the banner still flies above the tide.</p><p class="gold">Final levels: ${heroes.map(u=>u.name+' Lv'+u.lv).join(' · ')}</p><button onclick="newCampaign()">⚑ New Campaign</button>`);return}
+ const picks=[...PERKS].sort(()=>rnd()-.5).slice(0,3);window._picks=picks;
+ showCard(`<h2>VICTORY</h2><p>${MISSIONS[i].name} is won in ${state.turn} turns. Choose one blessing for the banner, then march on.</p>
+ <div class="cards">${picks.map((p,j)=>`<div class="perk" onclick="takePerk(${j})"><b>${p.name}</b>${p.desc}</div>`).join('')}</div>`)}
+function takePerk(j){window._picks[j].apply();hideCard();heroes.forEach(u=>u.hp=Math.min(u.maxhp,u.hp+8));startMission(state.mi+1)}
+function newCampaign(){hideCard();freshHeroes();state=null;startMission(0)}
+function showCard(html){$('card').innerHTML=html;$('overlay').style.display='flex'}
+function hideCard(){$('overlay').style.display='none'}
+function titleScreen(){showCard(`<div style="font-size:44px">⚑🌊⚑</div><h2>TIDEBANNER</h2>
+ <p><i>Tactics of the Drowned Coast.</i> Lead six heroes — knight, rider, archer, tide mage, cleric and rogue — across five grid battlefields. Use forests and hills, flank for bonus damage, mind the counterattack in every forecast, and bring down the Warden before the sea takes the coast.</p>
+ <p class="dim">Rout · Seize · Survive · Boss fights · XP, levels &amp; perk drafts · Enemy AI that hunts your wounded</p>
+ <button onclick="newCampaign()">⚑ Begin the Campaign</button>
+ <button class="ghost" onclick="showHelp()">How to Play</button>`)}
+function showHelp(){showCard(`<h2 style="font-size:26px">HOW TO PLAY</h2><p style="text-align:left">
+ 1. Click a hero — <span class="blue">blue tiles</span> are where they can move (terrain costs movement; forests &amp; hills cost 2, deep water blocks).<br>
+ 2. After moving, foes in range glow <span class="red">red</span>. Hover one to read the <b>forecast</b>: your damage, whether it kills, and the counterattack you will eat.<br>
+ 3. Archers shoot 2–3 tiles (never adjacent). Hills extend range. Mages splash neighbours. Clerics click wounded allies to heal. Riders charge after moving 4+. Rogues crit when flanking.<br>
+ 4. An ally beside the target grants <b>flanking +2 damage</b>; an ally beside you grants <b>+1 DEF</b>. Forts heal. Shallows leave you exposed (−1 DEF).<br>
+ 5. End your turn and the enemy AI moves: wolves hunt the wounded, slingers keep their distance, acolytes mend their host.<br>
+ 6. Heroes earn XP, level up, and draft a perk after every mission. Fallen heroes return next mission at 60% HP.</p>
+ <button onclick="hideCard()">Back to the Field</button>`)}
+/* ---------- enemy AI ---------- */
+function aiAct(u){ // returns true if it acted
+ const foes=heroes.filter(h=>h.alive);if(!foes.length)return false;
+ if(u.cls==='acolyte'){const hurtAlly=state.units.filter(o=>o.alive&&o.side==='enemy'&&o.hp<o.maxhp-4)
+   .sort((a,b)=>a.hp/a.maxhp-b.hp/b.maxhp)[0];
+  if(hurtAlly){const r=reachable(u);let best=null;
+   for(const[k]of r){const[x,y]=k.split(',').map(Number);const d=Math.abs(x-hurtAlly.x)+Math.abs(y-hurtAlly.y);
+    if(d>=1&&d<=2&&(!best||r.get(k).cost<best.c))best={x,y,c:r.get(k).cost}}
+   if(best){u.x=best.x;u.y=best.y;healUnit(u,hurtAlly);u.done=true;return true}}}
+ const r=reachable(u);let best=null;
+ for(const[k]of r){const[x,y]=k.split(',').map(Number);const from={x,y};
+  for(const t of foes){const d=Math.abs(x-t.x)+Math.abs(y-t.y);
+   const save={x:u.x,y:u.y,moved:u.moved};u.x=x;u.y=y;u.moved=r.get(k).cost;
+   if(canHit(u,t)){const f=forecast(u,t);
+    let score=f.dmg*3+(f.kill?90:0)+(30-t.hp)+(t.cls==='cleric'?14:0)+(t.cls==='mage'?8:0)-f.counter*2.2;
+    if(u.cls==='wolf')score+=(30-t.hp)*1.4;
+    if(!best||score>best.score)best={x,y,target:t,score}}
+   u.x=save.x;u.y=save.y;u.moved=save.moved}}
+ if(best){u.moved=r.get(key(best.x,best.y)).cost;u.x=best.x;u.y=best.y;
+  strike(u,best.target,true);u.done=true;return true}
+ // advance toward nearest hero (ranged units stop at range)
+ const target=foes.sort((a,b)=>dist(u,a)-dist(u,b))[0];let dest=null;
+ for(const[k]of r){const[x,y]=k.split(',').map(Number);const d=Math.abs(x-target.x)+Math.abs(y-target.y);
+  const want=u.rmax>1?Math.abs(d-2):d;const terr=terrainAt(x,y);
+  const score=want*10-(terr.def||0)*3+r.get(k).cost*.1;
+  if(!dest||score<dest.score)dest={x,y,score}}
+ if(dest&&(dest.x!==u.x||dest.y!==u.y)){u.moved=r.get(key(dest.x,dest.y)).cost;u.x=dest.x;u.y=dest.y;
+  log(`♟ <b>${u.name}</b> advances.`)}
+ u.done=true;return true}
+async function enemyPhase(){busy=true;state.phase='enemy';sel=null;reach=new Map();updatePanels();draw();
+ await sleep(450);
+ for(const u of state.units.filter(o=>o.side==='enemy'&&o.alive)){
+  if(checkEnd()){busy=false;return}
+  aiAct(u);updatePanels();draw();await sleep(430)}
+ if(checkEnd()){busy=false;return}
+ // reinforcements on the final map
+ const m=MISSIONS[state.mi];
+ if(m.waves&&!state.waved&&state.turn>=3){state.waved=true;
+  [['wolf',0,4],['wolf',11,4],['hexer',0,1],['hexer',11,1]].forEach(f=>{
+   if(!unitAt(f[1],f[2]))state.units.push(mkUnit(f[0],CLASSES[f[0]].name,'enemy',f[1],f[2],3))});
+  log('🌊 <b>Reinforcements</b> rise from the tide on both flanks!')}
+ state.turn++;state.phase='player';
+ for(const u of state.units){u.done=false;u.moved=0;
+  const t=terrainAt(u.x,u.y);if(u.alive&&t.heal&&u.hp<u.maxhp){u.hp=Math.min(u.maxhp,u.hp+t.heal);
+   log(`🏰 <b>${u.name}</b> rests in the fort (+${t.heal} HP).`)}}
+ log(`⚑ <b>Turn ${state.turn}</b> — your banner moves.`);beep(523,.15,'triangle');
+ busy=false;updatePanels();draw();checkEnd()}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+/* ---------- player input ---------- */
+function select(u){sel=u;reach=u?reachable(u):new Map();undoSnap=null;updatePanels();draw()}
+function finishUnit(u){u.done=true;sel=null;reach=new Map();undoSnap=null;updatePanels();draw();
+ if(!checkEnd()&&heroes.filter(h=>h.alive).every(h=>h.done))enemyPhase()}
+function clickTile(x,y){if(busy||!state||state.over||state.phase!=='player')return;beep(440,.05);
+ cursor={x,y};const occ=unitAt(x,y);
+ if(sel&&!sel.done){
+  // attack / heal from current position
+  if(occ&&occ.side==='enemy'&&canHit(sel,occ)){const a=sel;strike(a,occ,true);finishUnit(a);return}
+  if(sel.cls==='cleric'&&occ&&occ.side==='player'&&occ!==sel&&occ.hp<occ.maxhp&&dist(sel,occ)<=2){const a=sel;healUnit(a,occ);finishUnit(a);return}
+  if(reach.has(key(x,y))&&(x!==sel.x||y!==sel.y)){
+   undoSnap={u:sel,x:sel.x,y:sel.y,moved:sel.moved};
+   sel.moved=reach.get(key(x,y)).cost;sel.x=x;sel.y=y;reach=new Map([[key(x,y),{cost:0,px:x,py:y}]]);
+   log(`♞ <b>${sel.name}</b> moves to ${terrainAt(x,y).name.toLowerCase()}.`);
+   updatePanels();draw();
+   const anyTarget=state.units.some(o=>o.alive&&o.side==='enemy'&&canHit(sel,o))||
+     (sel.cls==='cleric'&&heroes.some(h=>h.alive&&h!==sel&&h.hp<h.maxhp&&dist(sel,h)<=2));
+   if(!anyTarget)finishUnit(sel);
+   return}}
+ if(occ&&occ.side==='player'&&!occ.done){select(occ);return}
+ if(occ){sel=null;reach=new Map();hover=occ;updatePanels();draw();return}
+ sel=null;reach=new Map();updatePanels();draw()}
+canvas.addEventListener('click',e=>{const r=canvas.getBoundingClientRect();
+ clickTile(Math.floor((e.clientX-r.left)/T),Math.floor((e.clientY-r.top)/T))});
+canvas.addEventListener('mousemove',e=>{const r=canvas.getBoundingClientRect();
+ const x=Math.floor((e.clientX-r.left)/T),y=Math.floor((e.clientY-r.top)/T);
+ if(x>=0&&y>=0&&x<W&&y<H){cursor={x,y};hover=unitAt(x,y)||null;updateForecast();draw()}});
+$('endTurn').onclick=()=>{if(!busy&&state&&state.phase==='player'&&!state.over){log('⚑ You end the turn.');enemyPhase()}};
+$('waitBtn').onclick=()=>{if(sel&&!busy)finishUnit(sel)};
+$('undoBtn').onclick=()=>{if(undoSnap&&sel===undoSnap.u){sel.x=undoSnap.x;sel.y=undoSnap.y;sel.moved=undoSnap.moved;select(sel)}};
+$('helpBtn').onclick=showHelp;
+document.addEventListener('keydown',e=>{
+ if(e.key==='ArrowLeft')cursor.x=clamp(cursor.x-1,0,W-1);
+ else if(e.key==='ArrowRight')cursor.x=clamp(cursor.x+1,0,W-1);
+ else if(e.key==='ArrowUp')cursor.y=clamp(cursor.y-1,0,H-1);
+ else if(e.key==='ArrowDown')cursor.y=clamp(cursor.y+1,0,H-1);
+ else if(e.key==='Enter')clickTile(cursor.x,cursor.y);
+ else if(e.key==='Escape'){sel=null;reach=new Map();updatePanels()}
+ else if(e.key==='e'||e.key==='E')$('endTurn').click();
+ else return;e.preventDefault();hover=unitAt(cursor.x,cursor.y)||null;updateForecast();draw()});
+/* ---------- panels ---------- */
+function unitLine(u){const c=CLASSES[u.cls];
+ return `<b>${u.name}</b> <span class="dim">${c.name} Lv${u.lv}</span><br>HP ${u.hp}/${u.maxhp} · ATK ${u.atk} · DEF ${u.def} · MOV ${u.move} · RNG ${u.rmin}–${u.rmax}<br><span class="dim">${c.desc}</span>`}
+function updateForecast(){const el=$('forecast');if(!state){el.innerHTML='';return}
+ const m=MISSIONS[state.mi];
+ if(sel&&hover&&hover.side==='enemy'&&canHit(sel,hover)){const f=forecast(sel,hover);
+  el.innerHTML=`<span class="blue"><b>${sel.name}</b></span> → <span class="red"><b>${hover.name}</b></span><br>
+  Damage <span class="big">${f.dmg}</span>${f.kill?' <span class="red"><b>— LETHAL</b></span>':''} · crit ${f.crit}%<br>
+  ${hover.name} HP ${hover.hp} → ${Math.max(0,hover.hp-f.dmg)}<br>
+  Counterattack: ${f.counter?`<span class="red">${f.counter} damage</span>`:'<span class="dim">none (out of range or dead)</span>'}<br>
+  <span class="dim">Click the foe to strike. Flank ${flanked(sel,hover)?'active (+2)':'not active'}.</span>`;return}
+ if(sel){el.innerHTML=unitLine(sel)+`<br><span class="gold">${sel.moved?'Moved — click a red foe, an ally to heal, or Wait.':'Blue tiles: move. Red foes: attack.'}</span>`;return}
+ if(hover){el.innerHTML=unitLine(hover)+`<br><span class="dim">On ${terrainAt(hover.x,hover.y).name} (${terrainAt(hover.x,hover.y).def>=0?'+':''}${terrainAt(hover.x,hover.y).def} DEF)</span>`;return}
+ el.innerHTML=`<span class="dim">${m.intro}</span><br><br>Click a hero to see their <span class="blue">move range</span>; hover a foe in range for the combat forecast.`}
+function updatePanels(){if(!state)return;const m=MISSIONS[state.mi];
+ $('phase').innerHTML=state.phase==='player'?`⚑ Turn ${state.turn} — Your Move`:`🌊 Turn ${state.turn} — Enemy`;
+ $('objective').innerHTML=`<span class="gold">Objective:</span> ${m.obj}`+
+  (m.type==='survive'?`<br>Hold until turn ${m.turns+1}.`:'')+
+  `<br><span class="dim">Foes left: ${state.units.filter(u=>u.alive&&u.side==='enemy').length}</span>`;
+ $('roster').innerHTML=heroes.map(u=>`<div class="rosterRow ${sel===u?'sel':''} ${u.done||!u.alive?'done':''}">
+  <div class="dot" style="background:${CLASSES[u.cls].color}">${CLASSES[u.cls].glyph}</div>
+  <div style="flex:1"><b>${u.name}</b> <span class="dim">${CLASSES[u.cls].name} Lv${u.lv}${u.alive?'':' · fallen'}</span>
+  <div class="hpbar"><i style="width:${u.maxhp?u.hp/u.maxhp*100:0}%"></i></div></div>
+  <span>${u.hp}/${u.maxhp}</span></div>`).join('');
+ $('endTurn').disabled=busy||state.phase!=='player';
+ updateForecast()}
+/* ---------- rendering ---------- */
+function tileNoise(x,y){let n=(x*73856093)^(y*19349663);n=(n^(n>>13))*1274126177;return((n^(n>>16))>>>0)/4294967295}
+function draw(){if(!state)return;ctx.clearRect(0,0,W*T,H*T);const m=MISSIONS[state.mi];
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const ch=state.map[y][x],px=x*T,py=y*T,n=tileNoise(x,y);
+  let base=['#7d9b5e','#86a566','#74925a'][Math.floor(n*3)];
+  if(ch==='~')base=n>.5?'#1d5f7a':'#18546e';if(ch==='=')base='#4d8a96';
+  if(ch==='R')base='#b39a6b';if(ch==='C')base='#8d8578';if(ch==='^')base='#8a7d5c';if(ch==='F')base='#5d7f4c';
+  ctx.fillStyle=base;ctx.fillRect(px,py,T,T);
+  ctx.fillStyle='rgba(255,255,255,.05)';for(let i=0;i<4;i++)ctx.fillRect(px+((n*97+i*17)%58),py+((n*57+i*23)%58),3,2);
+  if(ch==='F'){for(let i=0;i<3;i++){const tx=px+14+i*18,ty=py+44-(i%2)*8;
+    ctx.fillStyle='#5a4028';ctx.fillRect(tx-2,ty,4,10);ctx.fillStyle=i?'#2f5d33':'#386b3a';
+    ctx.beginPath();ctx.moveTo(tx,ty-30);ctx.lineTo(tx-13,ty+2);ctx.lineTo(tx+13,ty+2);ctx.fill()}}
+  if(ch==='^'){ctx.fillStyle='#6e6046';ctx.beginPath();ctx.moveTo(px+8,py+52);ctx.lineTo(px+32,py+14);ctx.lineTo(px+56,py+52);ctx.fill();
+   ctx.fillStyle='#e8eef2';ctx.beginPath();ctx.moveTo(px+25,py+24);ctx.lineTo(px+32,py+14);ctx.lineTo(px+39,py+24);ctx.fill()}
+  if(ch==='~'||ch==='='){ctx.strokeStyle='rgba(200,235,255,.55)';ctx.lineWidth=2;
+   for(let i=0;i<2;i++){ctx.beginPath();const wy=py+20+i*22+Math.sin(Date.now()/600+x)*2;
+    ctx.moveTo(px+8,wy);ctx.quadraticCurveTo(px+22,wy-6,px+34,wy);ctx.quadraticCurveTo(px+46,wy+6,px+56,wy);ctx.stroke()}}
+  if(ch==='C'){ctx.fillStyle='#6f675c';ctx.fillRect(px+12,py+22,40,30);ctx.fillRect(px+10,py+14,10,16);ctx.fillRect(px+44,py+14,10,16);
+   ctx.fillStyle='#c9a45c';ctx.beginPath();ctx.moveTo(px+32,py+4);ctx.lineTo(px+46,py+10);ctx.lineTo(px+32,py+16);ctx.fill();
+   ctx.strokeStyle='#463f35';ctx.strokeRect(px+12,py+22,40,30)}
+  ctx.strokeStyle='rgba(20,35,30,.35)';ctx.lineWidth=1;ctx.strokeRect(px+.5,py+.5,T-1,T-1)}
+ if(m.type==='seize'){const[sx,sy]=m.seize;ctx.strokeStyle='#ffd76a';ctx.lineWidth=3;
+  ctx.strokeRect(sx*T+4,sy*T+4,T-8,T-8);ctx.fillStyle='#ffd76a';ctx.font='bold 13px Georgia';ctx.fillText('SEIZE',sx*T+12,sy*T+16)}
+ // movement + target highlights
+ if(sel&&state.phase==='player'){for(const[k]of reach){const[x,y]=k.split(',').map(Number);
+   if(x===sel.x&&y===sel.y)continue;ctx.fillStyle='rgba(70,150,255,.42)';ctx.fillRect(x*T+2,y*T+2,T-4,T-4)}
+  for(const o of state.units)if(o.alive&&o.side==='enemy'&&canHit(sel,o)){
+   ctx.fillStyle='rgba(255,70,50,.45)';ctx.fillRect(o.x*T+2,o.y*T+2,T-4,T-4);
+   ctx.strokeStyle='#ff6a55';ctx.lineWidth=2;ctx.strokeRect(o.x*T+3,o.y*T+3,T-6,T-6)}}
+ ctx.strokeStyle='#fff3c4';ctx.lineWidth=2;ctx.strokeRect(cursor.x*T+2,cursor.y*T+2,T-4,T-4);
+ // units as banner medallions
+ for(const u of state.units){if(!u.alive)continue;const cx=u.x*T+32,cy=u.y*T+30,c=CLASSES[u.cls];
+  ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(cx,cy+22,20,6,0,0,7);ctx.fill();
+  if(sel===u){ctx.strokeStyle='#ffd76a';ctx.lineWidth=3;ctx.beginPath();ctx.arc(cx,cy,27+Math.sin(Date.now()/200)*2,0,7);ctx.stroke()}
+  const g=ctx.createRadialGradient(cx-8,cy-10,4,cx,cy,26);g.addColorStop(0,'#ffffff');g.addColorStop(.25,c.color);g.addColorStop(1,'#14202c');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,24,0,7);ctx.fill();
+  ctx.lineWidth=3;ctx.strokeStyle=u.side==='player'?'#f2d492':'#ff8a76';ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font='26px Georgia';ctx.textAlign='center';ctx.fillText(c.glyph,cx,cy+9);
+  ctx.font='bold 11px Georgia';ctx.fillStyle='rgba(6,14,20,.82)';
+  const label=u.name;ctx.fillRect(cx-ctx.measureText(label).width/2-4,cy+24,ctx.measureText(label).width+8,14);
+  ctx.fillStyle=u.done&&u.side==='player'?'#93a9b8':'#fff';ctx.fillText(label,cx,cy+35);
+  ctx.fillStyle='#3a1414';ctx.fillRect(cx-22,cy-32,44,6);
+  ctx.fillStyle=u.hp/u.maxhp>.35?'#57c96b':'#e2543e';ctx.fillRect(cx-22,cy-32,44*u.hp/u.maxhp,6);
+  ctx.strokeStyle='#0b1620';ctx.strokeRect(cx-22,cy-32,44,6);ctx.textAlign='left'}
+ for(const f of floaters){ctx.font='bold 17px Georgia';ctx.textAlign='center';
+  ctx.fillStyle='#000';ctx.fillText(f.text,f.x*T+33,f.y*T+8-f.t*34);
+  ctx.fillStyle=f.color;ctx.fillText(f.text,f.x*T+32,f.y*T+7-f.t*34);ctx.textAlign='left'}
+ // phase banner
+ ctx.fillStyle=state.phase==='player'?'rgba(20,50,80,.88)':'rgba(90,25,25,.88)';
+ ctx.fillRect(0,0,W*T,26);ctx.fillStyle='#f2d492';ctx.font='bold 15px Georgia';
+ ctx.fillText(`⚑ ${m.name} · Turn ${state.turn} · ${state.phase==='player'?'YOUR MOVE — blue = move, red = attack':'ENEMY PHASE'}`,12,18)}
+setInterval(()=>{if(!state)return;floaters=floaters.filter(f=>(f.t+=.04)<1.4);draw()},90);
+/* ---------- screenshot staging + boot ---------- */
+function stageShot(kind){freshHeroes();state=null;
+ if(kind==='title'){startMission(0);titleScreen();return}
+ if(kind==='boss'){startMission(3);heroes.forEach((u,i)=>{u.lv=4;u.x=[4,7,3,5,5,6][i];u.y=[4,4,5,3,6,5][i]});
+  const w=state.units.find(u=>u.cls==='warden');w.x=5;w.y=1;sel=heroes[3];reach=reachable(sel);hover=w;cursor={x:5,y:1};
+  log('🌊 The Warden rises in the flooded chapel!');updatePanels();draw();return}
+ if(kind==='campaign'){startMission(4);heroes.forEach((u,i)=>{u.lv=6;u.x=[4,7,3,8,5,6][i];u.y=[5,5,6,6,7,7][i]});
+  sel=heroes[1];reach=reachable(sel);log('⚑ The Last Banner — reinforcements ride the tide.');updatePanels();draw();return}
+ startMission(0); // battle / forecast
+ const pos=[[6,3],[4,5],[5,6],[6,6],[4,7],[8,3]];heroes.forEach((u,i)=>{u.x=pos[i][0];u.y=pos[i][1];u.lv=2});
+ const foe=state.units.find(u=>u.cls==='brute');foe.x=7;foe.y=3;foe.hp=7;
+ sel=heroes[0];reach=reachable(sel);hover=foe;cursor={x:7,y:3};
+ log('⚔ Bram flanks the Brute — forecast shows the kill.');updatePanels();draw()}
+const params=new URLSearchParams(location.search);
+if(params.get('shot'))stageShot(params.get('shot'));
+else{freshHeroes();startMission(0);titleScreen()}
+window.__tidebanner={get state(){return state},heroes:()=>heroes,startMission,clickTile,aiAct,checkEnd};
+</script></body></html>
